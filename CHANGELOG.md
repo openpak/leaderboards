@@ -2,6 +2,9 @@
 
 `git log` stays the source of truth; this file is the readable summary.
 
+## v0.3.1 — 2026-12-01
+- Bump `github.com/openpak/rewards-emit` from `v0.1.0` to `v0.3.0` (`openpak/prds#70`): with `REWARDS_EMIT_DATABASE_URL` set, undelivered `leaderboard_new_best.*` events persist in Postgres (`emit` schema) across restarts.
+
 ## v0.3.0 — 2026-11-05
 - Additive, for the NEX adapter (card #131, gaps L1-L3); existing clients are unchanged.
 - L1: `groups` bytes on `SubmitRequest`/`Entry` (new `entries.groups` column, added at start with `ADD COLUMN IF NOT EXISTS`) and an optional
