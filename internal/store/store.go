@@ -98,6 +98,8 @@ func (g *Group) args() (int, int) {
 }
 
 const schema = `
+CREATE TABLE IF NOT EXISTS fairplay_exclusions(account uuid PRIMARY KEY, expires timestamptz NOT NULL);
+
 CREATE TABLE IF NOT EXISTS titles (
     key  TEXT PRIMARY KEY,
     name TEXT NOT NULL DEFAULT ''
@@ -406,7 +408,8 @@ func ranked(asc bool) string {
 	return `WITH r AS (SELECT account::text, sub, score, columns, comment, info, groups, data IS NOT NULL AS has_data, network, display_name, updated,
 		rank() OVER (ORDER BY score ` + d + `) AS rnk, row_number() OVER (ORDER BY score ` + d + `, updated, account, sub) AS pos
 		FROM entries WHERE title_key = $1 AND board_id = $2 AND ($3 = '' OR network = $3)
-		AND (CASE WHEN $4 < 0 THEN true WHEN length(groups) > $4 THEN get_byte(groups, $4) = $5 ELSE false END)) SELECT * FROM r `
+  AND NOT EXISTS (SELECT 1 FROM fairplay_exclusions f WHERE f.account=entries.account AND f.expires>now())
+  AND (CASE WHEN $4 < 0 THEN true WHEN length(groups) > $4 THEN get_byte(groups, $4) = $5 ELSE false END)) SELECT * FROM r `
 }
 
 func scanEntries(rows pgx.Rows) ([]Entry, error) {
@@ -431,7 +434,8 @@ func (s *Store) Total(ctx context.Context, b Board, network string, g *Group) (i
 	var n int64
 	gi, gv := g.args()
 	err := s.DB.QueryRow(ctx, `SELECT count(*) FROM entries WHERE title_key = $1 AND board_id = $2 AND ($3 = '' OR network = $3)
-		AND (CASE WHEN $4 < 0 THEN true WHEN length(groups) > $4 THEN get_byte(groups, $4) = $5 ELSE false END)`,
+  AND NOT EXISTS (SELECT 1 FROM fairplay_exclusions f WHERE f.account=entries.account AND f.expires>now())
+  AND (CASE WHEN $4 < 0 THEN true WHEN length(groups) > $4 THEN get_byte(groups, $4) = $5 ELSE false END)`,
 		b.Title, b.ID, netFilter(b, network), gi, gv).Scan(&n)
 	return n, err
 }

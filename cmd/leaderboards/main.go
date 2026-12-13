@@ -39,6 +39,7 @@ func main() {
 		log.Fatalf("leaderboards: database: %v", err)
 	}
 	defer st.Close()
+	go st.WatchFairPlay(ctx)
 	coreClient, err := core.Dial(env("LEADERBOARDS_CORE_ADDRESS", "127.0.0.1:20001"), os.Getenv("LEADERBOARDS_CORE_INTERNAL_KEY"))
 	if err != nil {
 		log.Fatalf("leaderboards: %v", err)

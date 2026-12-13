@@ -7,8 +7,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/openpak/leaderboards/internal/fairplay"
 	"log"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -115,6 +117,15 @@ func (s *Service) Submit(ctx context.Context, r Ref, account string, sub int, sc
 	if err != nil {
 		return b, store.SubmitResult{}, 0, err
 	}
+	kind := "score"
+	if strings.EqualFold(b.Kind, "rating") || strings.Contains(strings.ToLower(b.ID), "rating") {
+		kind = "rating"
+	}
+	decision, _ := fairplay.Check(ctx, fairplay.Request{Kind: kind, Title: b.Title, Board: b.ID, Account: strings.ToLower(account), Value: score})
+	if decision.Hold {
+		total, err := s.Store.Total(ctx, b, r.Network, nil)
+		return b, store.SubmitResult{}, total, err
+	}
 	res, err := s.Store.Submit(ctx, b, r.Network, account, sub, score, cols, comment, info, display, opt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil // per-network board and the entry belongs to another network: unranked
@@ -123,7 +134,7 @@ func (s *Service) Submit(ctx context.Context, r Ref, account string, sub int, sc
 		return b, res, 0, err
 	}
 	total, _ := s.Store.Total(ctx, b, r.Network, nil)
-	if res.Changed && res.Improved {
+	if res.Changed && res.Improved && !(b.Title == "mario-kart-8-deluxe" && strings.HasPrefix(b.ID, "mods-")) {
 		s.announce(ctx, b, account, res)
 	}
 	return b, res, total, nil
