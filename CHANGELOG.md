@@ -2,6 +2,10 @@
 
 `git log` stays the source of truth; this file is the readable summary.
 
+## v0.4.1 — 2026-12-14
+
+- Drain the HTTP, gRPC and metrics listeners on SIGTERM and SIGINT with a six-second deadline.
+
 ## v0.3.1 — 2026-12-01
 - Bump `github.com/openpak/rewards-emit` from `v0.1.0` to `v0.3.0` (`openpak/prds#70`): with `REWARDS_EMIT_DATABASE_URL` set, undelivered `leaderboard_new_best.*` events persist in Postgres (`emit` schema) across restarts.
 
