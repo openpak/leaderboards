@@ -11,6 +11,8 @@ AutoUpdate=registry
 Network=openpak.network
 PublishPort=127.0.0.1:20210:20210
 EnvironmentFile=%h/openpak/deploy/.env
+# For a host-loopback DSN, provide the bridge override described in docs/deploy.md.
+# EnvironmentFile=%h/openpak/deploy/rewards-bridge.env
 Environment=LEADERBOARDS_HTTP_ADDR=:20210 LEADERBOARDS_GRPC_ADDR=:20211 LEADERBOARDS_METRICS_ADDR=:20212
 [Service]
 Restart=always

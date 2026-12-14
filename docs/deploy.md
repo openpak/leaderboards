@@ -17,6 +17,7 @@ GOWORK=off go run ./cmd/leaderboards
 | `LEADERBOARDS_CORE_ADDRESS`, `LEADERBOARDS_CORE_INTERNAL_KEY` | the account core gRPC and the key presented there |
 | `LEADERBOARDS_INTERNAL_KEY` | what adapters (gRPC `x-internal-key`) and the erasure finaliser (`X-Internal-Key`) present |
 | `REWARDS_EVENTS_URL`, `REWARDS_EVENTS_KEY[_FILE]` | optional rewards events; off while unset |
+| `REWARDS_EMIT_DATABASE_URL` | PostgreSQL DSN for the durable event queue. Use the private database service address in a container. |
 
 The website (v0.81.0+) reads `LEADERBOARDS_URL` (`http://openpak-leaderboards:20210`) and
 `LEADERBOARDS_INTERNAL_KEY` from the shared `.env`: `/healthz/leaderboards` for the status page and an
@@ -37,3 +38,12 @@ The HTTP port is on the container network and loopback only; the rankings contra
 like every game server's, so never route it through Traefik.
 
 Image `ghcr.io/openpak/leaderboards`, built by the tag-only release workflow.
+
+## Rewards delivery check
+
+If the shared environment points to the host loopback address, put
+`REWARDS_EMIT_DATABASE_URL` with the private database hostname in a second
+protected environment file. Load it after the shared file. Confirm the
+startup message reports a durable queue in Postgres. A connection refusal
+means queued events can be lost on restart. Restore connectivity and check
+the outbox before replacing a process.
